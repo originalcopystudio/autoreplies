@@ -178,3 +178,73 @@ describe("matchKeywords — edge cases", () => {
     expect(result.matched).toBe(true);
   });
 });
+
+describe("matchKeywords — spacing differences", () => {
+  it.each([
+    "NO CAMERA",
+    "no camera",
+    "No  Camera",
+    "no-camera",
+    "NO_CAMERA",
+    "#nocamera",
+    "n o c a m e r a",
+    "NO CAMERA please 🙏",
+    "can I get the no camera link",
+    "no 📷 camera",
+  ])("should match NOCAMERA in %j", (text) => {
+    expect(matchKeywords(text, ["nocamera"], true)).toEqual({
+      matched: true,
+      matchedKeyword: "nocamera",
+    });
+  });
+
+  it("should match a two-word keyword typed as one word", () => {
+    expect(matchKeywords("moreinfo pls", ["more info"], true).matched).toBe(true);
+  });
+
+  it.each(["piano camera", "camera", "no", "no good camera", "camera no"])(
+    "should not match NOCAMERA in %j",
+    (text) => {
+      expect(matchKeywords(text, ["nocamera"], true).matched).toBe(false);
+    }
+  );
+
+  it("should prefer an exact keyword over a spacing match", () => {
+    expect(matchKeywords("no camera link", ["nocamera", "link"], true).matchedKeyword).toBe("link");
+  });
+
+  it("should not join letters across words in partial mode", () => {
+    expect(matchKeywords("cool ink", ["link"], false).matched).toBe(false);
+  });
+});
+
+describe("matchKeywords — misspellings", () => {
+  it.each([
+    ["Nomoderm", "nomodem"],
+    ["Nonmodem", "nomodem"],
+    ["no moderm pls", "nomodem"],
+    ["Tailermote", "tailremote"],
+    ["Analog", "anarlog"],
+    ["kinetic", "cinetic"],
+    ["no cameras", "nocamera"],
+    ["cloud brust", "cloudburst"],
+  ])("should read %j as %s", (text, keyword) => {
+    expect(matchKeywords(text, [keyword], true).matched).toBe(true);
+  });
+
+  it.each([
+    ["sleep", "sleepy"],
+    ["battle", "rattle"],
+    ["healer", "dealer"],
+    ["victor", "vector"],
+    ["Bob's", "bot"],
+    ["cite", "city"],
+    ["on camera", "nocamera"],
+    ["modem", "nomodem"],
+    ["my camera", "nocamera"],
+    ["I just wired up a nomoderm at home", "nomodem"],
+    ["Humanitas", "humanoit"],
+  ])("should not read %j as %s", (text, keyword) => {
+    expect(matchKeywords(text, [keyword], true).matched).toBe(false);
+  });
+});
